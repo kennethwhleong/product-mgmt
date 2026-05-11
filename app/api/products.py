@@ -13,6 +13,11 @@ def list_products(status: str | None = None, db: Session = Depends(get_db)):
     return product_service.list_products(db, status=status)
 
 
+@router.get("/stats")
+def get_stats(db: Session = Depends(get_db)):
+    return product_service.get_stats(db)
+
+
 @router.get("/{product_id}", response_model=ProductOut)
 def get_product(product_id: int, db: Session = Depends(get_db)):
     product = product_service.get_product(db, product_id)

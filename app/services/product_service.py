@@ -11,6 +11,18 @@ def list_products(db: Session, status: str | None = None) -> list[Product]:
     return query.order_by(Product.updated_at.desc()).all()
 
 
+def get_stats(db: Session) -> dict:
+    products = db.query(Product).all()
+    total = len(products)
+    by_status = {}
+    by_priority = {}
+    for p in products:
+        by_status[p.status] = by_status.get(p.status, 0) + 1
+        by_priority[p.priority] = by_priority.get(p.priority, 0) + 1
+    owners = len({p.owner for p in products if p.owner})
+    return {"total": total, "by_status": by_status, "by_priority": by_priority, "owners": owners}
+
+
 def get_product(db: Session, product_id: int) -> Product | None:
     return db.query(Product).filter(Product.id == product_id).first()
 

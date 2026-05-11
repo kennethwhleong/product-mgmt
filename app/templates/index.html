@@ -1,74 +1,359 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-bs-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Product Management</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f5f5f5; color: #333; }
-        .container { max-width: 960px; margin: 0 auto; padding: 2rem; }
-        h1 { margin-bottom: 1.5rem; }
-        .card { background: #fff; border-radius: 8px; padding: 1.5rem; margin-bottom: 1rem; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-        .card h3 { margin-bottom: 0.5rem; }
-        .meta { font-size: 0.85rem; color: #666; }
-        .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: 600; }
-        .badge-backlog { background: #e0e0e0; }
-        .badge-in-progress { background: #bbdefb; }
-        .badge-done { background: #c8e6c9; }
-        .badge-high { background: #ffcdd2; }
-        .badge-medium { background: #fff9c4; }
-        .badge-low { background: #c8e6c9; }
-        .actions { margin-top: 0.75rem; }
-        .actions a { color: #1976d2; text-decoration: none; margin-right: 1rem; font-size: 0.85rem; }
-        .btn { display: inline-block; padding: 8px 16px; background: #1976d2; color: #fff; border: none; border-radius: 4px; cursor: pointer; text-decoration: none; font-size: 0.9rem; }
-        .btn:hover { background: #1565c0; }
-        .btn-danger { background: #d32f2f; }
-        .btn-danger:hover { background: #b71c1c; }
-        .filters { margin-bottom: 1.5rem; }
-        .filters a { margin-right: 0.75rem; text-decoration: none; color: #1976d2; }
-        .filters a.active { font-weight: bold; text-decoration: underline; }
-        .empty { text-align: center; padding: 3rem; color: #999; }
+        body { min-height: 100vh; }
+        .navbar-brand i { color: #0d6efd; }
+        .stat-card { transition: transform 0.15s; }
+        .stat-card:hover { transform: translateY(-2px); }
+        .stat-number { font-size: 2rem; font-weight: 700; line-height: 1.1; }
+        .kanban-col { min-height: 200px; }
+        .product-card { cursor: default; transition: box-shadow 0.15s; }
+        .product-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
+        .priority-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+        .priority-high { background: #dc3545; }
+        .priority-medium { background: #ffc107; }
+        .priority-low { background: #198754; }
+        .view-toggle .btn.active { pointer-events: none; }
+        [data-bs-theme="dark"] .stat-card { border-color: rgba(255,255,255,0.1); }
+        [data-bs-theme="dark"] .kanban-col { background: rgba(255,255,255,0.03); }
     </style>
 </head>
 <body>
-    <div class="container">
-        <h1>Product Management</h1>
-        <p><a class="btn" href="/products/new">+ New Product</a></p>
-
-        <div class="filters">
-            <a href="/" class="{{ 'active' if not status else '' }}">All</a>
-            <a href="/?status=backlog" class="{{ 'active' if status == 'backlog' else '' }}">Backlog</a>
-            <a href="/?status=in-progress" class="{{ 'active' if status == 'in-progress' else '' }}">In Progress</a>
-            <a href="/?status=done" class="{{ 'active' if status == 'done' else '' }}">Done</a>
+    <nav class="navbar navbar-expand-lg bg-body-tertiary border-bottom">
+        <div class="container-fluid">
+            <a class="navbar-brand fw-bold" href="/"><i class="bi bi-box-seam-fill me-2"></i>Product Management</a>
+            <div class="d-flex align-items-center gap-2">
+                <a href="/products/new" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New Product</a>
+                <button class="btn btn-outline-secondary" id="themeToggle" title="Toggle dark mode">
+                    <i class="bi bi-moon-stars-fill"></i>
+                </button>
+            </div>
         </div>
+    </nav>
 
-        {% if products %}
-            {% for p in products %}
-            <div class="card">
-                <h3>{{ p.name }}</h3>
-                {% if p.description %}<p class="meta">{{ p.description }}</p>{% endif %}
-                <p class="meta">
-                    <span class="badge badge-{{ p.status }}">{{ p.status }}</span>
-                    <span class="badge badge-{{ p.priority }}">{{ p.priority }}</span>
-                    {% if p.owner %} &middot; {{ p.owner }}{% endif %}
-                </p>
-                <div class="actions">
-                    <a href="/products/{{ p.id }}/edit">Edit</a>
-                    <a href="#" onclick="deleteProduct({{ p.id }})">Delete</a>
+    <div class="container-fluid py-4">
+        <!-- Stats Row -->
+        <div class="row g-3 mb-4" id="statsRow">
+            <div class="col-6 col-md-3">
+                <div class="card stat-card border-start border-primary border-4">
+                    <div class="card-body py-3">
+                        <div class="text-muted small fw-semibold">Total Products</div>
+                        <div class="stat-number text-primary" id="statTotal">0</div>
+                    </div>
                 </div>
             </div>
-            {% endfor %}
-        {% else %}
-            <div class="empty">No products yet. Create your first one!</div>
-        {% endif %}
+            <div class="col-6 col-md-3">
+                <div class="card stat-card border-start border-warning border-4">
+                    <div class="card-body py-3">
+                        <div class="text-muted small fw-semibold">Backlog</div>
+                        <div class="stat-number text-warning" id="statBacklog">0</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card stat-card border-start border-info border-4">
+                    <div class="card-body py-3">
+                        <div class="text-muted small fw-semibold">In Progress</div>
+                        <div class="stat-number text-info" id="statInProgress">0</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="card stat-card border-start border-success border-4">
+                    <div class="card-body py-3">
+                        <div class="text-muted small fw-semibold">Done</div>
+                        <div class="stat-number text-success" id="statDone">0</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- View Toggle & Filters -->
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <div class="view-toggle btn-group" role="group">
+                <button type="button" class="btn btn-outline-secondary active" data-view="kanban" id="btnKanban">
+                    <i class="bi bi-columns-gap me-1"></i>Kanban
+                </button>
+                <button type="button" class="btn btn-outline-secondary" data-view="list" id="btnList">
+                    <i class="bi bi-list-ul me-1"></i>List
+                </button>
+            </div>
+            <div class="d-flex gap-2">
+                <select class="form-select form-select-sm" id="filterStatus" style="width:auto">
+                    <option value="">All Statuses</option>
+                    <option value="backlog">Backlog</option>
+                    <option value="in-progress">In Progress</option>
+                    <option value="done">Done</option>
+                </select>
+                <select class="form-select form-select-sm" id="filterPriority" style="width:auto">
+                    <option value="">All Priorities</option>
+                    <option value="high">High</option>
+                    <option value="medium">Medium</option>
+                    <option value="low">Low</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Kanban View -->
+        <div id="kanbanView">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="card bg-body-tertiary">
+                        <div class="card-header bg-warning bg-opacity-25 fw-semibold d-flex justify-content-between align-items-center">
+                            <span><i class="bi bi-inbox me-1"></i>Backlog</span>
+                            <span class="badge bg-warning" id="countBacklog">0</span>
+                        </div>
+                        <div class="card-body kanban-col" id="colBacklog"></div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card bg-body-tertiary">
+                        <div class="card-header bg-info bg-opacity-25 fw-semibold d-flex justify-content-between align-items-center">
+                            <span><i class="bi bi-arrow-repeat me-1"></i>In Progress</span>
+                            <span class="badge bg-info" id="countInProgress">0</span>
+                        </div>
+                        <div class="card-body kanban-col" id="colInProgress"></div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card bg-body-tertiary">
+                        <div class="card-header bg-success bg-opacity-25 fw-semibold d-flex justify-content-between align-items-center">
+                            <span><i class="bi bi-check-circle me-1"></i>Done</span>
+                            <span class="badge bg-success" id="countDone">0</span>
+                        </div>
+                        <div class="card-body kanban-col" id="colDone"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- List View -->
+        <div id="listView" class="d-none">
+            <div class="card">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0 align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Product</th>
+                                <th>Status</th>
+                                <th>Priority</th>
+                                <th>Owner</th>
+                                <th>Updated</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="listBody"></tbody>
+                    </table>
+                </div>
+                <div class="text-center text-muted py-4 d-none" id="emptyList">
+                    No products found. <a href="/products/new">Create one!</a>
+                </div>
+            </div>
+        </div>
     </div>
+
+    <!-- Delete Modal -->
+    <div class="modal fade" id="deleteModal" tabindex="-1">
+        <div class="modal-dialog modal-sm modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-body text-center py-4">
+                    <i class="bi bi-exclamation-triangle-fill text-warning fs-1 mb-3"></i>
+                    <p class="fw-semibold mb-0">Delete this product?</p>
+                    <p class="text-muted small" id="deleteName"></p>
+                </div>
+                <div class="modal-footer justify-content-center">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-danger" id="confirmDelete">Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Status Change Modal -->
+    <div class="modal fade" id="statusModal" tabindex="-1">
+        <div class="modal-dialog modal-sm modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h6 class="modal-title">Move to...</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="statusOptions"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        async function deleteProduct(id) {
-            if (!confirm('Delete this product?')) return;
-            await fetch('/api/products/' + id, { method: 'DELETE' });
-            location.reload();
+        const STATUSES = ['backlog', 'in-progress', 'done'];
+        const STATUS_LABELS = {'backlog': 'Backlog', 'in-progress': 'In Progress', 'done': 'Done'};
+        const STATUS_BADGES = {'backlog': 'bg-secondary', 'in-progress': 'bg-info', 'done': 'bg-success'};
+        const PRIORITY_BADGES = {'high': 'bg-danger', 'medium': 'bg-warning text-dark', 'low': 'bg-success'};
+        let allProducts = [];
+        let deleteId = null;
+        let moveId = null;
+
+        // Dark mode
+        const themeToggle = document.getElementById('themeToggle');
+        function setTheme(dark) {
+            document.documentElement.setAttribute('data-bs-theme', dark ? 'dark' : 'light');
+            themeToggle.innerHTML = dark ? '<i class="bi bi-sun-fill"></i>' : '<i class="bi bi-moon-stars-fill"></i>';
+            localStorage.setItem('theme', dark ? 'dark' : 'light');
         }
+        themeToggle.addEventListener('click', () => setTheme(document.documentElement.getAttribute('data-bs-theme') !== 'dark'));
+        if (localStorage.getItem('theme') === 'dark') setTheme(true);
+
+        // View toggle
+        const btnKanban = document.getElementById('btnKanban');
+        const btnList = document.getElementById('btnList');
+        btnKanban.addEventListener('click', () => switchView('kanban'));
+        btnList.addEventListener('click', () => switchView('list'));
+        function switchView(view) {
+            document.getElementById('kanbanView').classList.toggle('d-none', view !== 'kanban');
+            document.getElementById('listView').classList.toggle('d-none', view !== 'list');
+            btnKanban.classList.toggle('active', view === 'kanban');
+            btnList.classList.toggle('active', view === 'list');
+            localStorage.setItem('view', view);
+        }
+        const savedView = localStorage.getItem('view');
+        if (savedView) switchView(savedView);
+
+        // Fetch data
+        async function load() {
+            const [productsRes, statsRes] = await Promise.all([fetch('/api/products'), fetch('/api/products/stats')]);
+            allProducts = await productsRes.json();
+            const stats = await statsRes.json();
+            renderStats(stats);
+            render();
+        }
+
+        function renderStats(stats) {
+            document.getElementById('statTotal').textContent = stats.total;
+            document.getElementById('statBacklog').textContent = stats.by_status['backlog'] || 0;
+            document.getElementById('statInProgress').textContent = stats.by_status['in-progress'] || 0;
+            document.getElementById('statDone').textContent = stats.by_status['done'] || 0;
+        }
+
+        function getFiltered() {
+            let items = allProducts;
+            const sf = document.getElementById('filterStatus').value;
+            const pf = document.getElementById('filterPriority').value;
+            if (sf) items = items.filter(p => p.status === sf);
+            if (pf) items = items.filter(p => p.priority === pf);
+            return items;
+        }
+
+        function render() {
+            const products = getFiltered();
+            renderKanban(products);
+            renderList(products);
+        }
+
+        function priorityDot(p) { return `<span class="priority-dot priority-${p.priority}" title="${p.priority}"></span>`; }
+
+        function cardHTML(p) {
+            return `
+            <div class="card product-card mb-2 border-0 shadow-sm">
+                <div class="card-body py-2 px-3">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <h6 class="mb-1">${p.name}</h6>
+                            ${p.description ? `<p class="text-muted small mb-1 text-truncate" style="max-width:200px">${p.description}</p>` : ''}
+                        </div>
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-link text-muted p-0" data-bs-toggle="dropdown"><i class="bi bi-three-dots-vertical"></i></button>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" href="/products/${p.id}/edit"><i class="bi bi-pencil me-2"></i>Edit</a></li>
+                                <li><a class="dropdown-item" href="#" onclick="showMove(${p.id})"><i class="bi bi-arrows-move me-2"></i>Move</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item text-danger" href="#" onclick="showDelete(${p.id},'${p.name.replace(/'/g,"\\'")}')"><i class="bi bi-trash me-2"></i>Delete</a></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 mt-1">
+                        ${priorityDot(p)}
+                        <span class="badge ${PRIORITY_BADGES[p.priority]}">${p.priority}</span>
+                        ${p.owner ? `<span class="text-muted small ms-auto"><i class="bi bi-person me-1"></i>${p.owner}</span>` : ''}
+                    </div>
+                </div>
+            </div>`;
+        }
+
+        function renderKanban(products) {
+            STATUSES.forEach(s => {
+                const col = document.getElementById('col' + s.replace('-','').replace('inprogress','InProgress').replace('done','Done').replace('backlog','Backlog'));
+                const filtered = products.filter(p => p.status === s);
+                const countEl = document.getElementById('count' + s.replace('-','').replace('inprogress','InProgress').replace('done','Done').replace('backlog','Backlog'));
+                if (countEl) countEl.textContent = filtered.length;
+                col.innerHTML = filtered.length ? filtered.map(cardHTML).join('') : '<p class="text-muted small text-center py-3">No items</p>';
+            });
+        }
+
+        function renderList(products) {
+            const body = document.getElementById('listBody');
+            const empty = document.getElementById('emptyList');
+            if (!products.length) { body.innerHTML = ''; empty.classList.remove('d-none'); return; }
+            empty.classList.add('d-none');
+            body.innerHTML = products.map(p => `
+                <tr>
+                    <td>
+                        <div class="fw-semibold">${p.name}</div>
+                        ${p.description ? `<div class="text-muted small text-truncate" style="max-width:300px">${p.description}</div>` : ''}
+                    </td>
+                    <td><span class="badge ${STATUS_BADGES[p.status]}">${STATUS_LABELS[p.status]}</span></td>
+                    <td>${priorityDot(p)} <span class="badge ${PRIORITY_BADGES[p.priority]}">${p.priority}</span></td>
+                    <td>${p.owner || '<span class="text-muted">&mdash;</span>'}</td>
+                    <td class="text-muted small">${new Date(p.updated_at).toLocaleDateString()}</td>
+                    <td class="text-end">
+                        <a href="/products/${p.id}/edit" class="btn btn-sm btn-outline-primary me-1"><i class="bi bi-pencil"></i></a>
+                        <button class="btn btn-sm btn-outline-danger" onclick="showDelete(${p.id},'${p.name.replace(/'/g,"\\'")}')"><i class="bi bi-trash"></i></button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        document.getElementById('filterStatus').addEventListener('change', render);
+        document.getElementById('filterPriority').addEventListener('change', render);
+
+        // Delete
+        function showDelete(id, name) {
+            deleteId = id;
+            document.getElementById('deleteName').textContent = name;
+            new bootstrap.Modal(document.getElementById('deleteModal')).show();
+        }
+        document.getElementById('confirmDelete').addEventListener('click', async () => {
+            await fetch('/api/products/' + deleteId, { method: 'DELETE' });
+            bootstrap.Modal.getInstance(document.getElementById('deleteModal')).hide();
+            load();
+        });
+
+        // Move (status change)
+        function showMove(id) {
+            moveId = id;
+            const product = allProducts.find(p => p.id === id);
+            const opts = document.getElementById('statusOptions');
+            opts.innerHTML = STATUSES.filter(s => s !== product.status).map(s =>
+                `<button class="btn btn-outline-${s==='backlog'?'secondary':s==='in-progress'?'info':'success'} w-100 mb-2" onclick="moveProduct('${s}')">${STATUS_LABELS[s]}</button>`
+            ).join('');
+            new bootstrap.Modal(document.getElementById('statusModal')).show();
+        }
+        async function moveProduct(status) {
+            const product = allProducts.find(p => p.id === moveId);
+            await fetch('/api/products/' + moveId, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ...product, status })
+            });
+            bootstrap.Modal.getInstance(document.getElementById('statusModal')).hide();
+            load();
+        }
+
+        load();
     </script>
 </body>
 </html>
