@@ -9,13 +9,18 @@ router = APIRouter(prefix="/api/products", tags=["products"])
 
 
 @router.get("", response_model=list[ProductOut])
-def list_products(status: str | None = None, db: Session = Depends(get_db)):
-    return product_service.list_products(db, status=status)
+def list_products(status: str | None = None, sprint_id: int | None = None, db: Session = Depends(get_db)):
+    return product_service.list_products(db, status=status, sprint_id=sprint_id)
 
 
 @router.get("/stats")
-def get_stats(db: Session = Depends(get_db)):
-    return product_service.get_stats(db)
+def get_stats(sprint_id: int | None = None, db: Session = Depends(get_db)):
+    return product_service.get_stats(db, sprint_id=sprint_id)
+
+
+@router.get("/velocity")
+def get_velocity(db: Session = Depends(get_db)):
+    return product_service.get_velocity(db)
 
 
 @router.get("/{product_id}", response_model=ProductOut)

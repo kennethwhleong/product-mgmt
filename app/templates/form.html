@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ 'Edit' if product else 'New' }} Product</title>
+    <title>{{ 'Edit' if product else 'New' }} Story</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <style>
@@ -13,8 +13,8 @@
 <body>
     <nav class="navbar navbar-expand-lg bg-body-tertiary border-bottom">
         <div class="container-fluid">
-            <a class="navbar-brand fw-bold" href="/"><i class="bi bi-box-seam-fill me-2" style="color:#0d6efd"></i>Product Management</a>
-            <button class="btn btn-outline-secondary" id="themeToggle" title="Toggle dark mode">
+            <a class="navbar-brand fw-bold" href="/"><i class="bi bi-rocket-takeoff-fill me-2" style="color:#0d6efd"></i>Agile PM</a>
+            <button class="btn btn-outline-secondary btn-sm" id="themeToggle" title="Toggle dark mode">
                 <i class="bi bi-moon-stars-fill"></i>
             </button>
         </div>
@@ -23,20 +23,46 @@
     <div class="container py-4" style="max-width:640px">
         <div class="d-flex align-items-center mb-4">
             <a href="/" class="btn btn-outline-secondary btn-sm me-3"><i class="bi bi-arrow-left"></i></a>
-            <h3 class="mb-0">{{ 'Edit' if product else 'New' }} Product</h3>
+            <h3 class="mb-0">{{ 'Edit' if product else 'New' }} Story</h3>
         </div>
 
         <div class="card">
             <div class="card-body">
                 <form id="productForm">
                     <div class="mb-3">
-                        <label for="name" class="form-label fw-semibold">Name</label>
-                        <input type="text" class="form-control" id="name" value="{{ product.name if product else '' }}" required placeholder="Product name">
+                        <label for="name" class="form-label fw-semibold">Title</label>
+                        <input type="text" class="form-control" id="name" value="{{ product.name if product else '' }}" required placeholder="As a user, I want to...">
                     </div>
 
                     <div class="mb-3">
-                        <label for="description" class="form-label fw-semibold">Description</label>
-                        <textarea class="form-control" id="description" rows="3" placeholder="Optional description">{{ product.description if product else '' }}</textarea>
+                        <label for="description" class="form-label fw-semibold">Description / Acceptance Criteria</label>
+                        <textarea class="form-control" id="description" rows="3" placeholder="Given... When... Then...">{{ product.description if product else '' }}</textarea>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-sm-6">
+                            <label for="story_type" class="form-label fw-semibold">Type</label>
+                            <select class="form-select" id="story_type">
+                                <option value="feature" {{ 'selected' if (product and product.story_type == 'feature') or not product }}>Feature</option>
+                                <option value="bug" {{ 'selected' if product and product.story_type == 'bug' }}>Bug</option>
+                                <option value="chore" {{ 'selected' if product and product.story_type == 'chore' }}>Chore</option>
+                                <option value="spike" {{ 'selected' if product and product.story_type == 'spike' }}>Spike</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-6">
+                            <label for="story_points" class="form-label fw-semibold">Story Points</label>
+                            <div class="d-flex gap-1 flex-wrap mt-1" id="pointsSelector">
+                                <button type="button" class="btn btn-outline-secondary btn-sm points-btn" data-points="1">1</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm points-btn" data-points="2">2</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm points-btn" data-points="3">3</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm points-btn" data-points="5">5</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm points-btn" data-points="8">8</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm points-btn" data-points="13">13</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm points-btn" data-points="21">21</button>
+                                <button type="button" class="btn btn-outline-danger btn-sm points-btn" data-points="0"><i class="bi bi-x"></i></button>
+                            </div>
+                            <input type="hidden" id="story_points" value="{{ product.story_points if product and product.story_points else '' }}">
+                        </div>
                     </div>
 
                     <div class="row mb-3">
@@ -44,7 +70,9 @@
                             <label for="status" class="form-label fw-semibold">Status</label>
                             <select class="form-select" id="status">
                                 <option value="backlog" {{ 'selected' if (product and product.status == 'backlog') or not product }}>Backlog</option>
+                                <option value="ready" {{ 'selected' if product and product.status == 'ready' }}>Ready</option>
                                 <option value="in-progress" {{ 'selected' if product and product.status == 'in-progress' }}>In Progress</option>
+                                <option value="review" {{ 'selected' if product and product.status == 'review' }}>Review</option>
                                 <option value="done" {{ 'selected' if product and product.status == 'done' }}>Done</option>
                             </select>
                         </div>
@@ -58,9 +86,17 @@
                         </div>
                     </div>
 
-                    <div class="mb-4">
-                        <label for="owner" class="form-label fw-semibold">Owner</label>
-                        <input type="text" class="form-control" id="owner" value="{{ product.owner if product else '' }}" placeholder="Optional owner name">
+                    <div class="row mb-3">
+                        <div class="col-sm-6">
+                            <label for="sprint_id" class="form-label fw-semibold">Sprint</label>
+                            <select class="form-select" id="sprint_id">
+                                <option value="">No Sprint</option>
+                            </select>
+                        </div>
+                        <div class="col-sm-6">
+                            <label for="owner" class="form-label fw-semibold">Owner</label>
+                            <input type="text" class="form-control" id="owner" value="{{ product.owner if product else '' }}" placeholder="Assignee name">
+                        </div>
                     </div>
 
                     <div class="d-flex gap-2">
@@ -84,6 +120,51 @@
         themeToggle.addEventListener('click', () => setTheme(document.documentElement.getAttribute('data-bs-theme') !== 'dark'));
         if (localStorage.getItem('theme') === 'dark') setTheme(true);
 
+        // Points selector
+        const pointsInput = document.getElementById('story_points');
+        document.querySelectorAll('.points-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.points-btn').forEach(b => b.classList.remove('btn-primary'));
+                const pts = parseInt(btn.dataset.points);
+                if (pts === 0) {
+                    pointsInput.value = '';
+                    document.querySelectorAll('.points-btn').forEach(b => b.classList.remove('btn-primary'));
+                } else {
+                    btn.classList.add('btn-primary');
+                    btn.classList.remove('btn-outline-secondary');
+                    pointsInput.value = pts;
+                }
+            });
+        });
+
+        // Set initial points button state
+        const initPts = parseInt(pointsInput.value);
+        if (initPts) {
+            document.querySelectorAll('.points-btn').forEach(b => {
+                if (parseInt(b.dataset.points) === initPts) {
+                    b.classList.add('btn-primary');
+                    b.classList.remove('btn-outline-secondary');
+                }
+            });
+        }
+
+        // Load sprints for dropdown
+        async function loadSprints() {
+            const res = await fetch('/api/sprints');
+            const sprints = await res.json();
+            const sel = document.getElementById('sprint_id');
+            sprints.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s.id;
+                opt.textContent = s.name + (s.status === 'active' ? ' (Active)' : '');
+                sel.appendChild(opt);
+            });
+            // Set current value
+            const product = {{ product | tojson if product else 'null' }};
+            if (product && product.sprint_id) sel.value = product.sprint_id;
+        }
+        loadSprints();
+
         // Form submit
         const product = {{ product | tojson if product else 'null' }};
         document.getElementById('productForm').addEventListener('submit', async (e) => {
@@ -91,8 +172,11 @@
             const body = {
                 name: document.getElementById('name').value,
                 description: document.getElementById('description').value || null,
+                story_type: document.getElementById('story_type').value,
+                story_points: document.getElementById('story_points').value ? parseInt(document.getElementById('story_points').value) : null,
                 status: document.getElementById('status').value,
                 priority: document.getElementById('priority').value,
+                sprint_id: document.getElementById('sprint_id').value ? parseInt(document.getElementById('sprint_id').value) : null,
                 owner: document.getElementById('owner').value || null,
             };
             const url = product ? '/api/products/' + product.id : '/api/products';

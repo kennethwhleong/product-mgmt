@@ -6,6 +6,7 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
 from app.api.products import router as products_router
+from app.api.sprints import router as sprints_router
 from app.database import Base, engine, get_db
 from app.services import product_service
 
@@ -16,16 +17,16 @@ async def lifespan(app):
     yield
 
 
-app = FastAPI(title="Product Management", lifespan=lifespan)
+app = FastAPI(title="Agile Product Management", lifespan=lifespan)
 templates = Jinja2Templates(directory="app/templates")
 
 app.include_router(products_router)
+app.include_router(sprints_router)
 
 
 @app.get("/", response_class=HTMLResponse)
-def dashboard(request: Request, status: str = None, db: Session = Depends(get_db)):
-    products = product_service.list_products(db, status=status)
-    return templates.TemplateResponse("index.html", {"request": request, "products": products, "status": status})
+def dashboard(request: Request, db: Session = Depends(get_db)):
+    return templates.TemplateResponse("index.html", {"request": request})
 
 
 @app.get("/products/new", response_class=HTMLResponse)

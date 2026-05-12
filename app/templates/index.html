@@ -3,156 +3,231 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Product Management</title>
+    <title>Agile Product Management</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <style>
         body { min-height: 100vh; }
-        .navbar-brand i { color: #0d6efd; }
         .stat-card { transition: transform 0.15s; }
         .stat-card:hover { transform: translateY(-2px); }
-        .stat-number { font-size: 2rem; font-weight: 700; line-height: 1.1; }
-        .kanban-col { min-height: 200px; }
+        .stat-number { font-size: 1.8rem; font-weight: 700; line-height: 1.1; }
+        .kanban-col { min-height: 180px; }
         .product-card { cursor: default; transition: box-shadow 0.15s; }
         .product-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.12); }
         .priority-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
         .priority-high { background: #dc3545; }
         .priority-medium { background: #ffc107; }
         .priority-low { background: #198754; }
+        .type-icon { font-size: 0.85rem; }
+        .type-feature { color: #0d6efd; }
+        .type-bug { color: #dc3545; }
+        .type-chore { color: #6c757d; }
+        .type-spike { color: #6f42c1; }
+        .points-badge { font-size: 0.7rem; padding: 2px 6px; border-radius: 50%; font-weight: 700; background: #e9ecef; color: #495057; }
+        [data-bs-theme="dark"] .points-badge { background: #343a40; color: #adb5bd; }
         .view-toggle .btn.active { pointer-events: none; }
+        .sprint-bar { height: 8px; border-radius: 4px; overflow: hidden; background: #e9ecef; }
+        .sprint-bar-fill { height: 100%; border-radius: 4px; transition: width 0.5s; }
+        .velocity-bar { border-radius: 4px 4px 0 0; transition: height 0.3s; }
         [data-bs-theme="dark"] .stat-card { border-color: rgba(255,255,255,0.1); }
         [data-bs-theme="dark"] .kanban-col { background: rgba(255,255,255,0.03); }
+        .nav-tabs .nav-link { font-size: 0.9rem; }
+        .kanban-scroll { overflow-x: auto; }
+        .kanban-scroll .row { flex-wrap: nowrap; }
+        .kanban-scroll .col { min-width: 220px; flex: 1; }
     </style>
 </head>
 <body>
     <nav class="navbar navbar-expand-lg bg-body-tertiary border-bottom">
         <div class="container-fluid">
-            <a class="navbar-brand fw-bold" href="/"><i class="bi bi-box-seam-fill me-2"></i>Product Management</a>
+            <a class="navbar-brand fw-bold" href="/"><i class="bi bi-rocket-takeoff-fill me-2" style="color:#0d6efd"></i>Agile PM</a>
             <div class="d-flex align-items-center gap-2">
-                <a href="/products/new" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New Product</a>
-                <button class="btn btn-outline-secondary" id="themeToggle" title="Toggle dark mode">
+                <select class="form-select form-select-sm" id="sprintSelect" style="width:auto;min-width:180px">
+                    <option value="">All (No Sprint)</option>
+                </select>
+                <a href="/products/new" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Story</a>
+                <button class="btn btn-outline-success btn-sm" id="btnNewSprint"><i class="bi bi-flag me-1"></i>Sprint</button>
+                <button class="btn btn-outline-secondary btn-sm" id="themeToggle" title="Toggle dark mode">
                     <i class="bi bi-moon-stars-fill"></i>
                 </button>
             </div>
         </div>
     </nav>
 
-    <div class="container-fluid py-4">
+    <div class="container-fluid py-3">
         <!-- Stats Row -->
-        <div class="row g-3 mb-4" id="statsRow">
-            <div class="col-6 col-md-3">
+        <div class="row g-3 mb-3" id="statsRow">
+            <div class="col-6 col-md-2">
                 <div class="card stat-card border-start border-primary border-4">
-                    <div class="card-body py-3">
-                        <div class="text-muted small fw-semibold">Total Products</div>
+                    <div class="card-body py-2">
+                        <div class="text-muted small fw-semibold">Stories</div>
                         <div class="stat-number text-primary" id="statTotal">0</div>
                     </div>
                 </div>
             </div>
-            <div class="col-6 col-md-3">
+            <div class="col-6 col-md-2">
+                <div class="card stat-card border-start border-info border-4">
+                    <div class="card-body py-2">
+                        <div class="text-muted small fw-semibold">Total Points</div>
+                        <div class="stat-number text-info" id="statPoints">0</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-md-2">
                 <div class="card stat-card border-start border-warning border-4">
-                    <div class="card-body py-3">
+                    <div class="card-body py-2">
                         <div class="text-muted small fw-semibold">Backlog</div>
                         <div class="stat-number text-warning" id="statBacklog">0</div>
                     </div>
                 </div>
             </div>
-            <div class="col-6 col-md-3">
-                <div class="card stat-card border-start border-info border-4">
-                    <div class="card-body py-3">
-                        <div class="text-muted small fw-semibold">In Progress</div>
-                        <div class="stat-number text-info" id="statInProgress">0</div>
+            <div class="col-6 col-md-2">
+                <div class="card stat-card border-start border-purple border-4" style="border-color:#6f42c1!important">
+                    <div class="card-body py-2">
+                        <div class="text-muted small fw-semibold">In Review</div>
+                        <div class="stat-number" style="color:#6f42c1" id="statReview">0</div>
                     </div>
                 </div>
             </div>
-            <div class="col-6 col-md-3">
+            <div class="col-6 col-md-2">
                 <div class="card stat-card border-start border-success border-4">
-                    <div class="card-body py-3">
+                    <div class="card-body py-2">
                         <div class="text-muted small fw-semibold">Done</div>
                         <div class="stat-number text-success" id="statDone">0</div>
                     </div>
                 </div>
             </div>
-        </div>
-
-        <!-- View Toggle & Filters -->
-        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-            <div class="view-toggle btn-group" role="group">
-                <button type="button" class="btn btn-outline-secondary active" data-view="kanban" id="btnKanban">
-                    <i class="bi bi-columns-gap me-1"></i>Kanban
-                </button>
-                <button type="button" class="btn btn-outline-secondary" data-view="list" id="btnList">
-                    <i class="bi bi-list-ul me-1"></i>List
-                </button>
-            </div>
-            <div class="d-flex gap-2">
-                <select class="form-select form-select-sm" id="filterStatus" style="width:auto">
-                    <option value="">All Statuses</option>
-                    <option value="backlog">Backlog</option>
-                    <option value="in-progress">In Progress</option>
-                    <option value="done">Done</option>
-                </select>
-                <select class="form-select form-select-sm" id="filterPriority" style="width:auto">
-                    <option value="">All Priorities</option>
-                    <option value="high">High</option>
-                    <option value="medium">Medium</option>
-                    <option value="low">Low</option>
-                </select>
-            </div>
-        </div>
-
-        <!-- Kanban View -->
-        <div id="kanbanView">
-            <div class="row g-3">
-                <div class="col-md-4">
-                    <div class="card bg-body-tertiary">
-                        <div class="card-header bg-warning bg-opacity-25 fw-semibold d-flex justify-content-between align-items-center">
-                            <span><i class="bi bi-inbox me-1"></i>Backlog</span>
-                            <span class="badge bg-warning" id="countBacklog">0</span>
-                        </div>
-                        <div class="card-body kanban-col" id="colBacklog"></div>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="card bg-body-tertiary">
-                        <div class="card-header bg-info bg-opacity-25 fw-semibold d-flex justify-content-between align-items-center">
-                            <span><i class="bi bi-arrow-repeat me-1"></i>In Progress</span>
-                            <span class="badge bg-info" id="countInProgress">0</span>
-                        </div>
-                        <div class="card-body kanban-col" id="colInProgress"></div>
-                    </div>
-                </div>
-                <div class="col-md-4">
-                    <div class="card bg-body-tertiary">
-                        <div class="card-header bg-success bg-opacity-25 fw-semibold d-flex justify-content-between align-items-center">
-                            <span><i class="bi bi-check-circle me-1"></i>Done</span>
-                            <span class="badge bg-success" id="countDone">0</span>
-                        </div>
-                        <div class="card-body kanban-col" id="colDone"></div>
+            <div class="col-6 col-md-2">
+                <div class="card stat-card border-start border-secondary border-4">
+                    <div class="card-body py-2">
+                        <div class="text-muted small fw-semibold">Done Points</div>
+                        <div class="stat-number text-secondary" id="statDonePoints">0</div>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- List View -->
-        <div id="listView" class="d-none">
-            <div class="card">
-                <div class="table-responsive">
-                    <table class="table table-hover mb-0 align-middle">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Product</th>
-                                <th>Status</th>
-                                <th>Priority</th>
-                                <th>Owner</th>
-                                <th>Updated</th>
-                                <th class="text-end">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody id="listBody"></tbody>
-                    </table>
+        <!-- Sprint Progress Bar -->
+        <div class="card mb-3 d-none" id="sprintProgressCard">
+            <div class="card-body py-2">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="fw-semibold small" id="sprintProgressLabel">Sprint Progress</span>
+                    <span class="small text-muted" id="sprintProgressPct">0%</span>
                 </div>
-                <div class="text-center text-muted py-4 d-none" id="emptyList">
-                    No products found. <a href="/products/new">Create one!</a>
+                <div class="sprint-bar">
+                    <div class="sprint-bar-fill bg-success" id="sprintProgressBar" style="width:0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabs: Board / List / Velocity -->
+        <ul class="nav nav-tabs mb-3" id="mainTabs">
+            <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#tabBoard"><i class="bi bi-columns-gap me-1"></i>Board</a></li>
+            <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tabList"><i class="bi bi-list-ul me-1"></i>List</a></li>
+            <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" href="#tabVelocity"><i class="bi bi-graph-up me-1"></i>Velocity</a></li>
+        </ul>
+
+        <div class="tab-content">
+            <!-- Kanban Board -->
+            <div class="tab-pane fade show active" id="tabBoard">
+                <div class="kanban-scroll">
+                    <div class="row g-2" id="kanbanRow">
+                        <div class="col">
+                            <div class="card bg-body-tertiary">
+                                <div class="card-header bg-secondary bg-opacity-25 fw-semibold small d-flex justify-content-between align-items-center py-2">
+                                    <span><i class="bi bi-inbox me-1"></i>Backlog</span>
+                                    <span class="badge bg-secondary" id="countBacklog">0</span>
+                                </div>
+                                <div class="card-body kanban-col" id="colBacklog"></div>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="card bg-body-tertiary">
+                                <div class="card-header bg-primary bg-opacity-25 fw-semibold small d-flex justify-content-between align-items-center py-2">
+                                    <span><i class="bi bi-bookmark me-1"></i>Ready</span>
+                                    <span class="badge bg-primary" id="countReady">0</span>
+                                </div>
+                                <div class="card-body kanban-col" id="colReady"></div>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="card bg-body-tertiary">
+                                <div class="card-header bg-info bg-opacity-25 fw-semibold small d-flex justify-content-between align-items-center py-2">
+                                    <span><i class="bi bi-arrow-repeat me-1"></i>In Progress</span>
+                                    <span class="badge bg-info" id="countInProgress">0</span>
+                                </div>
+                                <div class="card-body kanban-col" id="colInProgress"></div>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="card bg-body-tertiary">
+                                <div class="card-header bg-purple bg-opacity-25 fw-semibold small d-flex justify-content-between align-items-center py-2" style="background-color:rgba(111,66,193,0.15)">
+                                    <span><i class="bi bi-eye me-1"></i>Review</span>
+                                    <span class="badge" style="background:#6f42c1" id="countReview">0</span>
+                                </div>
+                                <div class="card-body kanban-col" id="colReview"></div>
+                            </div>
+                        </div>
+                        <div class="col">
+                            <div class="card bg-body-tertiary">
+                                <div class="card-header bg-success bg-opacity-25 fw-semibold small d-flex justify-content-between align-items-center py-2">
+                                    <span><i class="bi bi-check-circle me-1"></i>Done</span>
+                                    <span class="badge bg-success" id="countDone">0</span>
+                                </div>
+                                <div class="card-body kanban-col" id="colDone"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- List View -->
+            <div class="tab-pane fade" id="tabList">
+                <div class="card">
+                    <div class="table-responsive">
+                        <table class="table table-hover mb-0 align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width:30px"></th>
+                                    <th>Story</th>
+                                    <th>Status</th>
+                                    <th>Points</th>
+                                    <th>Priority</th>
+                                    <th>Owner</th>
+                                    <th>Sprint</th>
+                                    <th>Updated</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="listBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="text-center text-muted py-4 d-none" id="emptyList">
+                        No stories found. <a href="/products/new">Create one!</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Velocity Chart -->
+            <div class="tab-pane fade" id="tabVelocity">
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <div class="card">
+                            <div class="card-header fw-semibold"><i class="bi bi-bar-chart-fill me-1"></i>Sprint Velocity</div>
+                            <div class="card-body" id="velocityChart" style="min-height:250px">
+                                <p class="text-muted text-center py-4">Complete sprints to see velocity data</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-header fw-semibold"><i class="bi bi-trophy me-1"></i>Avg Velocity</div>
+                            <div class="card-body text-center py-4">
+                                <div class="stat-number text-primary" id="avgVelocity">&mdash;</div>
+                                <div class="text-muted small">points per sprint</div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -164,7 +239,7 @@
             <div class="modal-content">
                 <div class="modal-body text-center py-4">
                     <i class="bi bi-exclamation-triangle-fill text-warning fs-1 mb-3"></i>
-                    <p class="fw-semibold mb-0">Delete this product?</p>
+                    <p class="fw-semibold mb-0">Delete this story?</p>
                     <p class="text-muted small" id="deleteName"></p>
                 </div>
                 <div class="modal-footer justify-content-center">
@@ -175,7 +250,7 @@
         </div>
     </div>
 
-    <!-- Status Change Modal -->
+    <!-- Move Modal -->
     <div class="modal fade" id="statusModal" tabindex="-1">
         <div class="modal-dialog modal-sm modal-dialog-centered">
             <div class="modal-content">
@@ -188,15 +263,67 @@
         </div>
     </div>
 
+    <!-- New Sprint Modal -->
+    <div class="modal fade" id="sprintModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h6 class="modal-title" id="sprintModalTitle">New Sprint</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="sprintForm">
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Sprint Name</label>
+                            <input type="text" class="form-control" id="sprintName" required placeholder="Sprint 1">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Goal</label>
+                            <textarea class="form-control" id="sprintGoal" rows="2" placeholder="Sprint goal..."></textarea>
+                        </div>
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <label class="form-label fw-semibold">Start Date</label>
+                                <input type="date" class="form-control" id="sprintStart">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label fw-semibold">End Date</label>
+                                <input type="date" class="form-control" id="sprintEnd">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Status</label>
+                            <select class="form-select" id="sprintStatus">
+                                <option value="planning">Planning</option>
+                                <option value="active">Active</option>
+                                <option value="completed">Completed</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary" id="saveSprint">Save Sprint</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        const STATUSES = ['backlog', 'in-progress', 'done'];
-        const STATUS_LABELS = {'backlog': 'Backlog', 'in-progress': 'In Progress', 'done': 'Done'};
-        const STATUS_BADGES = {'backlog': 'bg-secondary', 'in-progress': 'bg-info', 'done': 'bg-success'};
-        const PRIORITY_BADGES = {'high': 'bg-danger', 'medium': 'bg-warning text-dark', 'low': 'bg-success'};
+        const STATUSES = ['backlog', 'ready', 'in-progress', 'review', 'done'];
+        const STATUS_LABELS = {'backlog':'Backlog','ready':'Ready','in-progress':'In Progress','review':'Review','done':'Done'};
+        const STATUS_BADGES = {'backlog':'bg-secondary','ready':'bg-primary','in-progress':'bg-info','review':'bg-purple','done':'bg-success'};
+        const STATUS_COLORS = {'backlog':'#6c757d','ready':'#0d6efd','in-progress':'#0dcaf0','review':'#6f42c1','done':'#198754'};
+        const PRIORITY_BADGES = {'high':'bg-danger','medium':'bg-warning text-dark','low':'bg-success'};
+        const TYPE_ICONS = {'feature':'bi-star-fill type-feature','bug':'bi-bug-fill type-bug','chore':'bi-gear-fill type-chore','spike':'bi-lightbulb-fill type-spike'};
+        const TYPE_LABELS = {'feature':'Feature','bug':'Bug','chore':'Chore','spike':'Spike'};
+
         let allProducts = [];
+        let allSprints = [];
         let deleteId = null;
         let moveId = null;
+        let editSprintId = null;
 
         // Dark mode
         const themeToggle = document.getElementById('themeToggle');
@@ -208,62 +335,105 @@
         themeToggle.addEventListener('click', () => setTheme(document.documentElement.getAttribute('data-bs-theme') !== 'dark'));
         if (localStorage.getItem('theme') === 'dark') setTheme(true);
 
-        // View toggle
-        const btnKanban = document.getElementById('btnKanban');
-        const btnList = document.getElementById('btnList');
-        btnKanban.addEventListener('click', () => switchView('kanban'));
-        btnList.addEventListener('click', () => switchView('list'));
-        function switchView(view) {
-            document.getElementById('kanbanView').classList.toggle('d-none', view !== 'kanban');
-            document.getElementById('listView').classList.toggle('d-none', view !== 'list');
-            btnKanban.classList.toggle('active', view === 'kanban');
-            btnList.classList.toggle('active', view === 'list');
-            localStorage.setItem('view', view);
-        }
-        const savedView = localStorage.getItem('view');
-        if (savedView) switchView(savedView);
-
-        // Fetch data
+        // Load data
         async function load() {
-            const [productsRes, statsRes] = await Promise.all([fetch('/api/products'), fetch('/api/products/stats')]);
-            allProducts = await productsRes.json();
-            const stats = await statsRes.json();
-            renderStats(stats);
+            const [prodRes, sprintRes] = await Promise.all([fetch('/api/products'), fetch('/api/sprints')]);
+            allProducts = await prodRes.json();
+            allSprints = await sprintRes.json();
+            renderSprintSelect();
             render();
+        }
+
+        function getSelectedSprintId() {
+            const v = document.getElementById('sprintSelect').value;
+            return v ? parseInt(v) : null;
+        }
+
+        function renderSprintSelect() {
+            const sel = document.getElementById('sprintSelect');
+            const current = sel.value;
+            sel.innerHTML = '<option value="">All (No Sprint)</option>';
+            allSprints.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s.id;
+                opt.textContent = s.name + (s.status === 'active' ? ' (Active)' : s.status === 'completed' ? ' (Done)' : '');
+                sel.appendChild(opt);
+            });
+            if (current) sel.value = current;
+        }
+
+        document.getElementById('sprintSelect').addEventListener('change', render);
+
+        function getFiltered() {
+            let items = allProducts;
+            const sid = getSelectedSprintId();
+            if (sid !== null) items = items.filter(p => p.sprint_id === sid);
+            return items;
+        }
+
+        async function loadStats() {
+            const sid = getSelectedSprintId();
+            const params = new URLSearchParams();
+            if (sid) params.set('sprint_id', sid);
+            const res = await fetch('/api/products/stats?' + params);
+            return await res.json();
+        }
+
+        async function render() {
+            const products = getFiltered();
+            const stats = await loadStats();
+            renderStats(stats);
+            renderKanban(products);
+            renderList(products);
+            renderVelocity();
+            renderSprintProgress();
         }
 
         function renderStats(stats) {
             document.getElementById('statTotal').textContent = stats.total;
+            document.getElementById('statPoints').textContent = stats.total_points || 0;
             document.getElementById('statBacklog').textContent = stats.by_status['backlog'] || 0;
-            document.getElementById('statInProgress').textContent = stats.by_status['in-progress'] || 0;
+            document.getElementById('statReview').textContent = stats.by_status['review'] || 0;
             document.getElementById('statDone').textContent = stats.by_status['done'] || 0;
+            document.getElementById('statDonePoints').textContent = stats.done_points || 0;
         }
 
-        function getFiltered() {
-            let items = allProducts;
-            const sf = document.getElementById('filterStatus').value;
-            const pf = document.getElementById('filterPriority').value;
-            if (sf) items = items.filter(p => p.status === sf);
-            if (pf) items = items.filter(p => p.priority === pf);
-            return items;
+        function renderSprintProgress() {
+            const card = document.getElementById('sprintProgressCard');
+            const sid = getSelectedSprintId();
+            if (!sid) { card.classList.add('d-none'); return; }
+            const sprint = allSprints.find(s => s.id === sid);
+            if (!sprint || sprint.status !== 'active') { card.classList.add('d-none'); return; }
+            card.classList.remove('d-none');
+            const sprintStories = allProducts.filter(p => p.sprint_id === sid);
+            const totalPts = sprintStories.reduce((a, p) => a + (p.story_points || 0), 0);
+            const donePts = sprintStories.filter(p => p.status === 'done').reduce((a, p) => a + (p.story_points || 0), 0);
+            const pct = totalPts ? Math.round(donePts / totalPts * 100) : 0;
+            document.getElementById('sprintProgressLabel').textContent = sprint.name + ' Progress';
+            document.getElementById('sprintProgressPct').textContent = pct + '% (' + donePts + '/' + totalPts + ' pts)';
+            document.getElementById('sprintProgressBar').style.width = pct + '%';
         }
 
-        function render() {
-            const products = getFiltered();
-            renderKanban(products);
-            renderList(products);
-        }
-
+        function typeIcon(p) { return `<i class="bi ${TYPE_ICONS[p.story_type] || TYPE_ICONS.feature}" title="${TYPE_LABELS[p.story_type] || 'Feature'}"></i>`; }
         function priorityDot(p) { return `<span class="priority-dot priority-${p.priority}" title="${p.priority}"></span>`; }
+        function pointsBadge(p) { return p.story_points ? `<span class="points-badge">${p.story_points}</span>` : ''; }
+        function sprintName(p) {
+            if (!p.sprint_id) return '';
+            const s = allSprints.find(s => s.id === p.sprint_id);
+            return s ? `<span class="badge bg-outline-secondary small">${s.name}</span>` : '';
+        }
 
         function cardHTML(p) {
             return `
             <div class="card product-card mb-2 border-0 shadow-sm">
                 <div class="card-body py-2 px-3">
                     <div class="d-flex justify-content-between align-items-start">
-                        <div>
-                            <h6 class="mb-1">${p.name}</h6>
-                            ${p.description ? `<p class="text-muted small mb-1 text-truncate" style="max-width:200px">${p.description}</p>` : ''}
+                        <div class="d-flex align-items-start gap-1">
+                            ${typeIcon(p)}
+                            <div>
+                                <h6 class="mb-0 small fw-semibold">${p.name}</h6>
+                                ${p.description ? `<p class="text-muted mb-0" style="font-size:0.75rem;max-width:180px" class="text-truncate">${p.description.substring(0,60)}${p.description.length>60?'...':''}</p>` : ''}
+                            </div>
                         </div>
                         <div class="dropdown">
                             <button class="btn btn-sm btn-link text-muted p-0" data-bs-toggle="dropdown"><i class="bi bi-three-dots-vertical"></i></button>
@@ -276,19 +446,22 @@
                         </div>
                     </div>
                     <div class="d-flex align-items-center gap-2 mt-1">
+                        ${pointsBadge(p)}
                         ${priorityDot(p)}
-                        <span class="badge ${PRIORITY_BADGES[p.priority]}">${p.priority}</span>
-                        ${p.owner ? `<span class="text-muted small ms-auto"><i class="bi bi-person me-1"></i>${p.owner}</span>` : ''}
+                        ${p.owner ? `<span class="text-muted ms-auto" style="font-size:0.7rem"><i class="bi bi-person me-1"></i>${p.owner}</span>` : ''}
                     </div>
                 </div>
             </div>`;
         }
 
+        const COL_MAP = {'backlog':'colBacklog','ready':'colReady','in-progress':'colInProgress','review':'colReview','done':'colDone'};
+        const COUNT_MAP = {'backlog':'countBacklog','ready':'countReady','in-progress':'countInProgress','review':'countReview','done':'countDone'};
+
         function renderKanban(products) {
             STATUSES.forEach(s => {
-                const col = document.getElementById('col' + s.replace('-','').replace('inprogress','InProgress').replace('done','Done').replace('backlog','Backlog'));
+                const col = document.getElementById(COL_MAP[s]);
                 const filtered = products.filter(p => p.status === s);
-                const countEl = document.getElementById('count' + s.replace('-','').replace('inprogress','InProgress').replace('done','Done').replace('backlog','Backlog'));
+                const countEl = document.getElementById(COUNT_MAP[s]);
                 if (countEl) countEl.textContent = filtered.length;
                 col.innerHTML = filtered.length ? filtered.map(cardHTML).join('') : '<p class="text-muted small text-center py-3">No items</p>';
             });
@@ -301,13 +474,16 @@
             empty.classList.add('d-none');
             body.innerHTML = products.map(p => `
                 <tr>
+                    <td>${typeIcon(p)}</td>
                     <td>
                         <div class="fw-semibold">${p.name}</div>
-                        ${p.description ? `<div class="text-muted small text-truncate" style="max-width:300px">${p.description}</div>` : ''}
+                        ${p.description ? `<div class="text-muted small text-truncate" style="max-width:250px">${p.description}</div>` : ''}
                     </td>
-                    <td><span class="badge ${STATUS_BADGES[p.status]}">${STATUS_LABELS[p.status]}</span></td>
+                    <td><span class="badge ${STATUS_BADGES[p.status] || 'bg-secondary'}" ${p.status==='review'?'style="background:#6f42c1"':''}>${STATUS_LABELS[p.status] || p.status}</span></td>
+                    <td>${pointsBadge(p)}</td>
                     <td>${priorityDot(p)} <span class="badge ${PRIORITY_BADGES[p.priority]}">${p.priority}</span></td>
                     <td>${p.owner || '<span class="text-muted">&mdash;</span>'}</td>
+                    <td>${sprintName(p)}</td>
                     <td class="text-muted small">${new Date(p.updated_at).toLocaleDateString()}</td>
                     <td class="text-end">
                         <a href="/products/${p.id}/edit" class="btn btn-sm btn-outline-primary me-1"><i class="bi bi-pencil"></i></a>
@@ -317,8 +493,27 @@
             `).join('');
         }
 
-        document.getElementById('filterStatus').addEventListener('change', render);
-        document.getElementById('filterPriority').addEventListener('change', render);
+        async function renderVelocity() {
+            const res = await fetch('/api/products/velocity');
+            const data = await res.json();
+            const chart = document.getElementById('velocityChart');
+            const avgEl = document.getElementById('avgVelocity');
+            if (!data.length) { chart.innerHTML = '<p class="text-muted text-center py-4">Complete sprints to see velocity data</p>'; avgEl.innerHTML = '&mdash;'; return; }
+            const maxPts = Math.max(...data.map(d => d.completed_points), 1);
+            const avg = Math.round(data.reduce((a, d) => a + d.completed_points, 0) / data.length);
+            avgEl.textContent = avg;
+            chart.innerHTML = `
+                <div class="d-flex align-items-end justify-content-around" style="height:200px">
+                    ${data.map(d => `
+                        <div class="text-center" style="flex:1;max-width:80px">
+                            <div class="velocity-bar bg-primary mx-auto" style="width:40px;height:${(d.completed_points/maxPts)*160}px"></div>
+                            <div class="fw-bold small mt-1">${d.completed_points}</div>
+                            <div class="text-muted" style="font-size:0.7rem">${d.name}</div>
+                        </div>
+                    `).join('')}
+                </div>
+                <div class="text-muted text-center mt-2 small">Story points completed per sprint</div>`;
+        }
 
         // Delete
         function showDelete(id, name) {
@@ -332,13 +527,13 @@
             load();
         });
 
-        // Move (status change)
+        // Move
         function showMove(id) {
             moveId = id;
             const product = allProducts.find(p => p.id === id);
             const opts = document.getElementById('statusOptions');
             opts.innerHTML = STATUSES.filter(s => s !== product.status).map(s =>
-                `<button class="btn btn-outline-${s==='backlog'?'secondary':s==='in-progress'?'info':'success'} w-100 mb-2" onclick="moveProduct('${s}')">${STATUS_LABELS[s]}</button>`
+                `<button class="btn btn-outline-${s==='backlog'?'secondary':s==='ready'?'primary':s==='in-progress'?'info':s==='review'?'purple':'success'} w-100 mb-2" ${s==='review'?'style="color:#6f42c1;border-color:#6f42c1"':''} onclick="moveProduct('${s}')">${STATUS_LABELS[s]}</button>`
             ).join('');
             new bootstrap.Modal(document.getElementById('statusModal')).show();
         }
@@ -352,6 +547,35 @@
             bootstrap.Modal.getInstance(document.getElementById('statusModal')).hide();
             load();
         }
+
+        // Sprint CRUD
+        document.getElementById('btnNewSprint').addEventListener('click', () => {
+            editSprintId = null;
+            document.getElementById('sprintModalTitle').textContent = 'New Sprint';
+            document.getElementById('sprintName').value = '';
+            document.getElementById('sprintGoal').value = '';
+            document.getElementById('sprintStart').value = '';
+            document.getElementById('sprintEnd').value = '';
+            document.getElementById('sprintStatus').value = 'planning';
+            new bootstrap.Modal(document.getElementById('sprintModal')).show();
+        });
+
+        document.getElementById('saveSprint').addEventListener('click', async () => {
+            const body = {
+                name: document.getElementById('sprintName').value,
+                goal: document.getElementById('sprintGoal').value || null,
+                start_date: document.getElementById('sprintStart').value || null,
+                end_date: document.getElementById('sprintEnd').value || null,
+                status: document.getElementById('sprintStatus').value,
+            };
+            if (editSprintId) {
+                await fetch('/api/sprints/' + editSprintId, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+            } else {
+                await fetch('/api/sprints', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+            }
+            bootstrap.Modal.getInstance(document.getElementById('sprintModal')).hide();
+            load();
+        });
 
         load();
     </script>
